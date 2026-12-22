@@ -75,7 +75,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(tool_calls) = response["choices"][0]["message"]["tool_calls"].as_array() {
         for tool_call in tool_calls {
             let tool_name = tool_call["function"]["name"].as_str().unwrap();
-            let tool_args = tool_call["function"]["arguments"].as_object().unwrap();
+            let args_str = tool_call["function"]["arguments"].as_str().unwrap();
+            let tool_args: Value = serde_json::from_str(args_str).unwrap();
             let file_path = tool_args["file_path"].as_str().unwrap();
             let content = fs::read_to_string(file_path).unwrap();
             println!("{}", content);
