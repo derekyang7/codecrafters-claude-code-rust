@@ -1,7 +1,7 @@
 use async_openai::{Client, config::OpenAIConfig};
 use clap::Parser;
 use serde_json::{Value, json};
-use std::{env, process};
+use std::{env, process, fs};
 
 #[derive(Parser)]
 #[command(author, version, about)]
@@ -72,8 +72,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     eprintln!("Logs from your program will appear here!");
 
-    // TODO: Uncomment the lines below to pass the first stage
-    if let Some(content) = response["choices"][0]["message"]["content"].as_str() {
+    if let Some(tool_calls) = response["choices"][0]["message"]["tool_calls"].as_array() {
+        for tool_call in tool_calls {
+            let tool_name = tool_call["function"]["name"].as_str().unwrap();
+            let tool_args = tool_call["function"]["arguments"].as_object().unwrap();
+            let file_path = tool_args["file_path"].as_str().unwrap();
+            let content = fs::read_to_string(file_path).unwrap();
+            println!("{}", content);
+        }
+    } else if let Some(content) = response["choices"][0]["message"]["content"].as_str() {
         println!("{}", content);
     }
 
