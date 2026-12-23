@@ -36,16 +36,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let client = Client::with_config(config);
 
-    #[allow(unused_variables)]
-    let response: Value = client
+    // You can use print statements as follows for debugging, they'll be visible when running tests.
+    eprintln!("Logs from your program will appear here!");
+
+    let mut messages = json!([{ "role": "user", "content": args.prompt }]);
+
+    loop {
+        let response: Value = client
         .chat()
         .create_byot(json!({
-            "messages": [
-                {
-                    "role": "user",
-                    "content": args.prompt
-                }
-            ],
+            "messages": messages,
             "model": model,
             "tools": [
                 {
@@ -69,20 +69,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }))
         .await?;
 
-    // You can use print statements as follows for debugging, they'll be visible when running tests.
-    eprintln!("Logs from your program will appear here!");
+        let message = response["choices"][0]["message"].clone();
+        messages.as_array_mut().unwrap().push(message.clone());
 
-    if let Some(tool_calls) = response["choices"][0]["message"]["tool_calls"].as_array() {
-        for tool_call in tool_calls {
-            let tool_name = tool_call["function"]["name"].as_str().unwrap();
-            let args_str = tool_call["function"]["arguments"].as_str().unwrap();
-            let tool_args: Value = serde_json::from_str(args_str).unwrap();
-            let file_path = tool_args["file_path"].as_str().unwrap();
-            let content = fs::read_to_string(file_path).unwrap();
+        if response["choices"][0]["message"]["tool_calls"].is_null() {
+            let content = message["content"].as_str().unwrap();
             println!("{}", content);
+            break;
+        } else if let Some(tool_calls) = response["choices"][0]["message"]["tool_calls"].as_array() {
+            for tool_call in tool_calls {
+                let tool_name = tool_call["function"]["name"].as_str().unwrap();
+                let args_str = tool_call["function"]["arguments"].as_str().unwrap();
+                let tool_args: Value = serde_json::from_str(args_str).unwrap();
+                let file_path = tool_args["file_path"].as_str().unwrap();
+                let content = fs::read_to_string(file_path).unwrap();
+                messages.as_array_mut().unwrap().push(json!({
+                    "role": "tool",
+                    "tool_call_id": tool_call["id"],
+                    "content": content
+                }));
+            }
         }
-    } else if let Some(content) = response["choices"][0]["message"]["content"].as_str() {
-        println!("{}", content);
     }
 
     Ok(())
