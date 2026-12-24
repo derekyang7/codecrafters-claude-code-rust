@@ -64,29 +64,61 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             "required": ["file_path"]
                         }
                     }
-                }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                      "name": "Write",
+                      "description": "Write content to a file",
+                      "parameters": {
+                        "type": "object",
+                        "required": ["file_path", "content"],
+                        "properties": {
+                          "file_path": {
+                            "type": "string",
+                            "description": "The path of the file to write to"
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "The content to write to the file"
+                          }
+                        }
+                      }
+                    }
+                  }
             ]
         }))
         .await?;
 
-        let message = response["choices"][0]["message"].clone();
+        let message = response["choices"][0]["message"];
         messages.as_array_mut().unwrap().push(message.clone());
 
-        if response["choices"][0]["message"]["tool_calls"].is_null() {
-            let content = message["content"].as_str().unwrap();
+        if response["choices"][0]["message"]["tool_calls"].is_null() || response["choices"][0]["message"]["tool_calls"].as_array().unwrap().is_empty() {
+            let content = message["content"].as_str().unwrap_or("");
             println!("{}", content);
             break;
-        } else if let Some(tool_calls) = response["choices"][0]["message"]["tool_calls"].as_array() {
+        } else {
+            let tool_calls = response["choices"][0]["message"]["tool_calls"].as_array().unwrap();
             for tool_call in tool_calls {
                 let tool_name = tool_call["function"]["name"].as_str().unwrap();
                 let args_str = tool_call["function"]["arguments"].as_str().unwrap();
                 let tool_args: Value = serde_json::from_str(args_str).unwrap();
                 let file_path = tool_args["file_path"].as_str().unwrap();
-                let content = fs::read_to_string(file_path).unwrap();
+                let result = match tool_name {
+                    "Read" => fs::read_to_string(file_path).unwrap(),
+                    "Write" => {
+                        let content = tool_args["content"].as_str().unwrap_or("");
+                        match fs::write(file_path, content) {
+                            Ok(()) => format!("File written successfully: {}", file_path),
+                            Err(e) => format!("Failed to write file: {}", e),
+                        }
+                    },
+                    _ => format!("Invalid tool name: {}", tool_name),
+                };
                 messages.as_array_mut().unwrap().push(json!({
                     "role": "tool",
                     "tool_call_id": tool_call["id"],
-                    "content": content
+                    "content": result
                 }));
             }
         }
