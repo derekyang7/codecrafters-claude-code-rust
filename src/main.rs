@@ -94,7 +94,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         messages.as_array_mut().unwrap().push(message);
 
         if response["choices"][0]["message"]["tool_calls"].is_null() || response["choices"][0]["message"]["tool_calls"].as_array().unwrap().is_empty() {
-            let content = message["content"].as_str().unwrap_or("");
+            let content = response["choices"][0]["message"]["content"].as_str().unwrap_or("");
             println!("{}", content);
             break;
         } else {
