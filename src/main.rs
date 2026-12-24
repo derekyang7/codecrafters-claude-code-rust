@@ -90,8 +90,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }))
         .await?;
 
-        let message = response["choices"][0]["message"];
-        messages.as_array_mut().unwrap().push(message.clone());
+        let message = response["choices"][0]["message"].clone();
+        messages.as_array_mut().unwrap().push(message);
 
         if response["choices"][0]["message"]["tool_calls"].is_null() || response["choices"][0]["message"]["tool_calls"].as_array().unwrap().is_empty() {
             let content = message["content"].as_str().unwrap_or("");
