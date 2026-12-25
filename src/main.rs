@@ -121,11 +121,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let tool_name = tool_call["function"]["name"].as_str().unwrap();
                 let args_str = tool_call["function"]["arguments"].as_str().unwrap();
                 let tool_args: Value = serde_json::from_str(args_str).unwrap();
-                let file_path = tool_args["file_path"].as_str().unwrap();
                 let result = match tool_name {
-                    "Read" => fs::read_to_string(file_path).unwrap(),
+                    "Read" => {
+                        let file_path = tool_args["file_path"].as_str().unwrap();
+                        fs::read_to_string(file_path).unwrap()
+                    },
                     "Write" => {
                         let content = tool_args["content"].as_str().unwrap_or("");
+                        let file_path = tool_args["file_path"].as_str().unwrap();
                         match fs::write(file_path, content) {
                             Ok(()) => format!("File written successfully: {}", file_path),
                             Err(e) => format!("Failed to write file: {}", e),
@@ -133,12 +136,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     },
                     "Bash" => {
                         let command = tool_args["command"].as_str().unwrap();
-                        let result = Command::new("bash").arg("-c").arg(command).output().unwrap();
-                        if result.status.success() {
-                            result.stdout.to_string()
-                        } else {
-                            result.stderr.to_string()
-                        }
+                        let output = Command::new("bash").arg("-c").arg(command).output().unwrap();
+                        let stdout = String::from_utf8(output.stdout).unwrap();
+                        let stderr = String::from_utf8(output.stderr).unwrap();
+                        format!("{stdout}{stderr}")
+
                     },
                     _ => format!("Invalid tool name: {}", tool_name),
                 };
