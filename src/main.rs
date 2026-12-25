@@ -2,6 +2,7 @@ use async_openai::{Client, config::OpenAIConfig};
 use clap::Parser;
 use serde_json::{Value, json};
 use std::{env, process, fs};
+use std::process::Command;
 
 #[derive(Parser)]
 #[command(author, version, about)]
