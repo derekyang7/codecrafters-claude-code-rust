@@ -85,6 +85,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                       }
                     }
+                  },
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "Bash",
+                      "description": "Execute a shell command",
+                      "parameters": {
+                        "type": "object",
+                        "required": ["command"],
+                        "properties": {
+                          "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                          }
+                        }
+                      }
+                    }
                   }
             ]
         }))
@@ -111,6 +128,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         match fs::write(file_path, content) {
                             Ok(()) => format!("File written successfully: {}", file_path),
                             Err(e) => format!("Failed to write file: {}", e),
+                        }
+                    },
+                    "Bash" => {
+                        let command = tool_args["command"].as_str().unwrap();
+                        let result = Command::new("bash").arg("-c").arg(command).output().unwrap();
+                        if result.status.success() {
+                            result.stdout.to_string()
+                        } else {
+                            result.stderr.to_string()
                         }
                     },
                     _ => format!("Invalid tool name: {}", tool_name),
