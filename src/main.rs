@@ -11,6 +11,47 @@ struct Args {
     prompt: String,
 }
 
+struct Skill {
+    name: String,
+    description: String,
+    body: String
+}
+
+fn get_skills() -> Vec<Skill> {
+    let mut skills = Vec::new();
+    let Ok(entries) = fs::read_dir(".claude/skills") else {
+        return skills;
+    };
+    for entry in entries {
+        let entry = entry.unwrap();
+        if let Some(name) = entry.file_name().to_str() {
+            if let Some(skill) = get_skill_by_name(name) {
+                skills.push(skill);
+            }
+        }
+    }
+    skills
+}
+
+fn get_skill_by_name(name: &str) -> Option<Skill> {
+    let text = fs::read_to_string(format!(".claude/skills/{name}/SKILL.md")).ok()?;
+    let rest = text.strip_prefix("---\n")?;
+    let (frontmatter, body) = rest.split_once("\n---")?;
+    
+    let mut skill_name = name.to_string();
+    let mut description = String::new();
+
+    for line in frontmatter.lines() {
+        let (key, value) = line.split_once(": ").unwrap();
+        match key {
+            "name" => skill_name = value.to_string(),
+            "description" => description = value.to_string(),
+            _ => (),
+        }
+    }
+    Some(Skill { name: skill_name, description, body: body.to_string() })
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
@@ -40,7 +81,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     eprintln!("Logs from your program will appear here!");
 
-    let mut messages = json!([{ "role": "user", "content": args.prompt }]);
+    let skills = get_skills();
+    let mut catalog = String::from("Available skills:\n");
+    for skill in &skills {
+        catalog.push_str(&format!("- {}: {}\n", skill.name, skill.description));
+    }
+
+    let user_content = if let Some(command) = args.prompt.strip_prefix("/") {
+        let skill_name = command.split_whitespace().next().unwrap_or("");
+        skills.iter()
+        .find(|skill| skill.name == skill_name)
+        .map(|skill| skill.body.trim().to_string())
+        .unwrap_or_else(|| args.prompt.clone())
+    } else {
+        args.prompt.clone()
+    };
+
+    let mut messages = json!([
+        { "role": "system", "content": catalog },
+        { "role": "user", "content": user_content }
+    ]);
 
     loop {
         let response: Value = client
@@ -140,7 +200,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let stdout = String::from_utf8(output.stdout).unwrap();
                         let stderr = String::from_utf8(output.stderr).unwrap();
                         format!("{stdout}{stderr}")
-
                     },
                     _ => format!("Invalid tool name: {}", tool_name),
                 };
