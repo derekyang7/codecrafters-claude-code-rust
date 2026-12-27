@@ -52,6 +52,15 @@ fn get_skill_by_name(name: &str) -> Option<Skill> {
     Some(Skill { name: skill_name, description, body: body.to_string() })
 }
 
+fn apply_arguments(body: &str, arguments: &[&str]) -> String {
+    let mut result = body.trim().to_string();
+    for (index, argument) in arguments.iter().enumerate() {
+        result = result.replace(&format!("$ARGUMENTS[{index}]"), argument);
+        result = result.replace(&format!("${index}"), argument);
+    }
+    result.replace("$ARGUMENTS", &arguments.join(" "));
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
@@ -89,9 +98,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let user_content = if let Some(command) = args.prompt.strip_prefix("/") {
         let skill_name = command.split_whitespace().next().unwrap_or("");
+        let arguments = command.split_whitespace().skip(1).collect::<Vec<&str>>();
         skills.iter()
         .find(|skill| skill.name == skill_name)
-        .map(|skill| skill.body.trim().to_string())
+        .map(|skill| apply_arguments(&skill.body, &arguments))
         .unwrap_or_else(|| args.prompt.clone())
     } else {
         args.prompt.clone()
