@@ -58,7 +58,7 @@ fn apply_arguments(body: &str, arguments: &[&str]) -> String {
         result = result.replace(&format!("$ARGUMENTS[{index}]"), argument);
         result = result.replace(&format!("${index}"), argument);
     }
-    result.replace("$ARGUMENTS", &arguments.join(" "));
+    result.replace("$ARGUMENTS", &arguments.join(" "))
 }
 
 #[tokio::main]
