@@ -98,7 +98,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Parse user input for skills and arguments
-    let tokens: Vec<String> = args.prompt.split_whitespace().collect();
+    let tokens: Vec<&str> = args.prompt.split_whitespace().collect();
     let mut invoked = Vec::new();
     let mut index = 0;
     while index < tokens.len() {
@@ -113,7 +113,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let arguments: Vec<&str> = tokens[index..].iter().map(String::as_str).collect();
+    let arguments = &tokens[index..];
 
     let mut messages = json!([
         { "role": "system", "content": catalog }
@@ -124,7 +124,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         for name in invoked {
             let skill = skills.iter().find(|skill| skill.name == name).unwrap();
-            messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": apply_arguments(&skill.body, &arguments) }));
+            messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": apply_arguments(&skill.body, arguments) }));
         }
     }
 
