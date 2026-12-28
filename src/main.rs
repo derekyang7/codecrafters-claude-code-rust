@@ -131,7 +131,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map(|mut entries| entries.next().is_some())
             .unwrap_or(false);
             let content = if has_scripts {
-                format!("Skill: {} (located at {})\nPaths in the instructions below are relative to that folder.\n\n{}", skill.name, skill.dir, body);
+                format!("Skill: {} (located at {})\nPaths in the instructions below are relative to that folder.\n\n{}", skill.name, skill.dir, body)
             } else {
                 body
             }
