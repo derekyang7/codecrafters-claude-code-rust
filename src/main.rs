@@ -126,7 +126,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         for name in invoked {
             let skill = skills.iter().find(|skill| skill.name == name).unwrap();
             let body = apply_arguments(&skill.body, arguments);
-            let content = format!("Skill: {skill.name} (located at {skill.dir})\nPaths in the instructions below are relative to that folder.\n\n{body}");
+            let content = format!("Skill: {} (located at {})\nPaths in the instructions below are relative to that folder.\n\n{}", skill.name, skill.dir, body);
             messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": content }));
         }
     }
