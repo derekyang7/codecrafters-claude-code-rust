@@ -126,7 +126,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         for name in invoked {
             let skill = skills.iter().find(|skill| skill.name == name).unwrap();
             let body = apply_arguments(&skill.body, arguments);
-            let content = format!("Skill: {} (located at {})\nPaths in the instructions below are relative to that folder.\n\n{}", skill.name, skill.dir, body);
+            let scripts_dir = format!("{}/scripts", skill.dir);
+            let has_scripts = fs::read_dir(&scripts_dir)
+            .map(|mut entries| entries.next().is_some())
+            .unwrap_or(false);
+            let content = if has_scripts {
+                format!("Skill: {} (located at {})\nPaths in the instructions below are relative to that folder.\n\n{}", skill.name, skill.dir, body);
+            } else {
+                body
+            }
             messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": content }));
         }
     }
