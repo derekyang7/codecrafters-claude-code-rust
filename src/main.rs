@@ -14,7 +14,8 @@ struct Args {
 struct Skill {
     name: String,
     description: String,
-    body: String
+    body: String,
+    dir: String
 }
 
 fn get_skills() -> Vec<Skill> {
@@ -49,7 +50,7 @@ fn get_skill_by_name(name: &str) -> Option<Skill> {
             _ => (),
         }
     }
-    Some(Skill { name: skill_name, description, body: body.to_string() })
+    Some(Skill { name: skill_name, description, body: body.to_string(), dir: format!(".claude/skills/{name}") })
 }
 
 fn apply_arguments(body: &str, arguments: &[&str]) -> String {
@@ -124,7 +125,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         for name in invoked {
             let skill = skills.iter().find(|skill| skill.name == name).unwrap();
-            messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": apply_arguments(&skill.body, arguments) }));
+            let body = apply_arguments(&skill.body, arguments);
+            let content = format!("Skill: {skill.name} (located at {skill.dir})\nPaths in the instructions below are relative to that folder.\n\n{body}");
+            messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": content }));
         }
     }
 
