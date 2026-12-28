@@ -90,27 +90,43 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     eprintln!("Logs from your program will appear here!");
 
+    // Get available skills
     let skills = get_skills();
     let mut catalog = String::from("Available skills:\n");
     for skill in &skills {
         catalog.push_str(&format!("- {}: {}\n", skill.name, skill.description));
     }
 
-    let user_content = if let Some(command) = args.prompt.strip_prefix("/") {
-        let skill_name = command.split_whitespace().next().unwrap_or("");
-        let arguments = command.split_whitespace().skip(1).collect::<Vec<&str>>();
-        skills.iter()
-        .find(|skill| skill.name == skill_name)
-        .map(|skill| apply_arguments(&skill.body, &arguments))
-        .unwrap_or_else(|| args.prompt.clone())
-    } else {
-        args.prompt.clone()
-    };
+    // Parse user input for skills and arguments
+    let tokens: Vec<String> = args.prompt.split_whitespace().collect();
+    let mut invoked = Vec::new();
+    let mut index = 0;
+    while index < tokens.len() {
+        let Some(name) = tokens[index].strip_prefix("/") else {
+            break;
+        };
+        if let Some(skill) = skills.iter().find(|skill| skill.name == name) {
+            invoked.push(name);
+            index += 1;
+        } else {
+            break;
+        }
+    }
+
+    let arguments: Vec<&str> = tokens[index..].iter().map(String::as_str).collect();
 
     let mut messages = json!([
-        { "role": "system", "content": catalog },
-        { "role": "user", "content": user_content }
+        { "role": "system", "content": catalog }
     ]);
+
+    if invoked.is_empty() {
+        messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": args.prompt }));
+    } else {
+        for name in invoked {
+            let skill = skills.iter().find(|skill| skill.name == name).unwrap();
+            messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": apply_arguments(&skill.body, &arguments) }));
+        }
+    }
 
     loop {
         let response: Value = client
