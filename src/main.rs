@@ -134,7 +134,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 format!("Skill: {} (located at {})\nPaths in the instructions below are relative to that folder.\n\n{}", skill.name, skill.dir, body)
             } else {
                 body
-            }
+            };
             messages.as_array_mut().unwrap().push(json!({ "role": "user", "content": content }));
         }
     }
