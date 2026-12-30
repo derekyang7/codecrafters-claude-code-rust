@@ -255,6 +255,13 @@ and follow the instructions it returns.");
                         let stderr = String::from_utf8(output.stderr).unwrap();
                         format!("{stdout}{stderr}")
                     },
+                    "Skill" => {
+                        let name = tool_args["name"].as_str().unwrap();
+                        let args = tool_args["args"].as_str().unwrap_or("");
+                        let skill = skills.iter().find(|skill| skill.name == name).unwrap();
+                        let body = apply_arguments(&skill.body, &[args]);
+                        format!("Skill: {} (located at {})\n\n{}", skill.name, skill.dir, body)
+                    },
                     _ => format!("Invalid tool name: {}", tool_name),
                 };
                 messages.as_array_mut().unwrap().push(json!({
