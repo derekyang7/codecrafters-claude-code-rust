@@ -93,10 +93,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Get available skills
     let skills = get_skills();
-    let mut catalog = String::from("Available skills:\n");
+    let mut catalog = String::from("You have access to the following skills:\n");
     for skill in &skills {
         catalog.push_str(&format!("- {}: {}\n", skill.name, skill.description));
     }
+    catalog.push_str("\nIf a skill matches the user's request, call the Skill tool with its name
+and follow the instructions it returns.")
 
     // Parse user input for skills and arguments
     let tokens: Vec<&str> = args.prompt.split_whitespace().collect();
@@ -197,6 +199,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             "type": "string",
                             "description": "The command to execute"
                           }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "Skill",
+                      "description": "Load a skill's instructions into the conversation",
+                      "parameters": {
+                        "type": "object",
+                        "required": ["name"],
+                        "properties": {
+                          "name": { "type": "string", "description": "The name of the skill to use" },
+                          "args": { "type": "string", "description": "Optional arguments for the skill" }
                         }
                       }
                     }
