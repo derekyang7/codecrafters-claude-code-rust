@@ -98,7 +98,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         catalog.push_str(&format!("- {}: {}\n", skill.name, skill.description));
     }
     catalog.push_str("\nIf a skill matches the user's request, call the Skill tool with its name
-and follow the instructions it returns.")
+and follow the instructions it returns.");
 
     // Parse user input for skills and arguments
     let tokens: Vec<&str> = args.prompt.split_whitespace().collect();
